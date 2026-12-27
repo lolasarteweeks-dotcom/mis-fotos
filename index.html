@@ -189,7 +189,7 @@ $('anio').onchange=e=>{an=e.target.value;pinta(1)};
 function estado(){const e=$('estado'),x=ES;e.hidden=!x;if(!x)return;e.textContent='';const l=[],h=x.ts?new Date(x.ts*1000):null;
  if(x.app&&!x.red)l.push('Sin internet: ves lo guardado en este móvil. Tus cambios se envían al volver.');
  if(x.pend)l.push(x.pend+(x.pend===1?' cambio esperando':' cambios esperando')+' al Mac. Se aplican solos cuando esté encendido.');
- if(x.quitar)l.push(x.quitar+(x.quitar===1?' foto lista':' fotos listas')+' para quitar de tu galería: en el Mac, app Fotos, álbum "Para quitar de Fotos", selecciona todo (⌘A) y pulsa ⌘ y la tecla de borrar.');
+ if(x.quitar)l.push(x.quitar+(x.quitar===1?' foto lista':' fotos listas')+' para quitar de tu galería, en Fotos, álbum "Para quitar de Fotos". En el móvil: selecciónalas, papelera, Eliminar. En el Mac: ⌘A y luego ⌘ y la tecla de borrar.');
  if(x.sin)l.push(x.sin+(x.sin===1?' foto no se ha':' fotos no se han')+' podido mover. Díselo a Claude.');
  if(x.app&&!l.length)l.push('Al día. Última vez que habló con el Mac: '+(h?h.toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'nunca')+'.');
  if(!l.length){e.hidden=true;return}l.forEach(t=>e.append(el('p',t)))}

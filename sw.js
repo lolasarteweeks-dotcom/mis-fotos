@@ -1,6 +1,6 @@
 // Mis fotos: responde a la página con lo guardado en el espacio privado de GitHub. Aquí no hay fotos ni claves escritas.
 const PR=self.location.hostname==='localhost',DU=PR?'prueba':self.location.hostname.split('.')[0],API=(PR?self.location.origin+'/api':'https://api.github.com')+'/repos/'+DU+'/mis-fotos-datos/';
-const FIJO='app-2',DAT='datos',MIN='mini',FOT='foto',MAXF=600,BASE=new URL('./',self.location).pathname;
+const FIJO='app-3',DAT='datos',MIN='mini',FOT='foto',MAXF=600,BASE=new URL('./',self.location).pathname;
 self.addEventListener('install',e=>e.waitUntil(caches.open(FIJO).then(c=>c.addAll(['./','manifest.webmanifest','icono-180.png','icono-512.png'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(x=>x.startsWith('app-')&&x!==FIJO).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const js=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
@@ -41,7 +41,7 @@ async function paquete(n){
 }
 async function mini(k){const ix=await indice(),m=ix&&ix.mini[k];if(!m)return new Response('',{status:404});try{const b=await paquete(m[0]);return new Response(b.slice(m[1],m[1]+m[2]),{headers:{'Content-Type':'image/jpeg'}})}catch(e){return new Response('',{status:503})}}
 async function foto(k){
- const ix=await indice(),x=ix&&ix.fotos.find(f=>f.k===k);if(!x||x.t==='v')return new Response('',{status:404});const c=await caches.open(FOT),u='/foto/'+k;let r=await c.match(u);if(r)return r;
+ const ix=await indice(),x=ix&&ix.fotos.find(f=>f.k===k);if(!x||x.t==='v')return new Response('',{status:404});const c=await caches.open(FOT),u='/foto/'+k+(x.v?'-'+x.v:'');let r=await c.match(u);if(r)return r;
  try{r=await gh(ruta('foto/'+k+'.jpg'));if(!r.ok)return new Response('',{status:404});const o=new Response(await r.blob(),{headers:{'Content-Type':'image/jpeg'}});await c.put(u,o.clone());const l=await c.keys();if(l.length>MAXF)await Promise.all(l.slice(0,50).map(q=>c.delete(q)));return o}catch(e){return new Response('',{status:503})}}
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);if(u.origin!==self.location.origin||!u.pathname.startsWith(BASE)||u.pathname.startsWith('/api/'))return;const p=u.pathname.slice(BASE.length);
