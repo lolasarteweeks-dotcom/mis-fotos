@@ -1,6 +1,6 @@
 // Mis fotos: responde a la página con lo guardado en el espacio privado de GitHub. Aquí no hay fotos ni claves escritas.
 const PR=self.location.hostname==='localhost',DU=PR?'prueba':self.location.hostname.split('.')[0],API=(PR?self.location.origin+'/api':'https://api.github.com')+'/repos/'+DU+'/mis-fotos-datos/';
-const FIJO='app-1',DAT='datos',MIN='mini',FOT='foto',MAXF=600,BASE=new URL('./',self.location).pathname;
+const FIJO='app-2',DAT='datos',MIN='mini',FOT='foto',MAXF=600,BASE=new URL('./',self.location).pathname;
 self.addEventListener('install',e=>e.waitUntil(caches.open(FIJO).then(c=>c.addAll(['./','manifest.webmanifest','icono-180.png','icono-512.png'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(x=>x.startsWith('app-')&&x!==FIJO).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const js=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
@@ -8,7 +8,7 @@ const lee=async k=>{const r=await(await caches.open(DAT)).match('/'+k);return r?
 class Llave extends Error{}
 async function gh(p,o={}){
  const t=await lee('clave');if(!t)throw new Llave();
- const r=await fetch(API+p,{...o,cache:'no-store',headers:{Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28',...o.headers,Authorization:'Bearer '+t}});
+ const r=await fetch((API+p).replace(/\/$/,''),{...o,cache:'no-store',headers:{Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28',...o.headers,Authorization:'Bearer '+t}});
  if(r.status===401)throw new Llave();return r;
 }
 const ruta=p=>'contents/'+p.split('/').map(encodeURIComponent).join('/')+'?ref=main';
