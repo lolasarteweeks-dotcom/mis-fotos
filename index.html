@@ -90,7 +90,9 @@ async function manda(){
  catch(e){P={fotos:{...q.fotos,...P.fotos},etiquetas:[...q.etiquetas,...P.etiquetas],grupos:{...q.grupos,...P.grupos}};$('aviso').hidden=false}
  gp();env=false;if(hay())setTimeout(manda,$('aviso').hidden?50:4000);
 }
-function pon(f,e,b,w=W(f)){C[f.k]={e,b,d:w};P.fotos[f.k]={e,b,d:w}}
+// lo tocado aquí en los últimos 10 minutos manda sobre una carga que venga atrasada: si no, lo borrado reaparece
+const RE={},reciente=()=>{const o={};for(const k in RE)Date.now()-RE[k].t<6e5?o[k]=RE[k].v:delete RE[k];return o};
+function pon(f,e,b,w=W(f)){C[f.k]={e,b,d:w};P.fotos[f.k]={e,b,d:w};RE[f.k]={t:Date.now(),v:C[f.k]}}
 function sale(){gp();if(!APP)return manda();clearTimeout(tn);tn=setTimeout(manda,2500)}
 const D=f=>f.f?new Date(f.f+(f.f.length<=16?':00':'')):null;
 const mes=f=>{const d=D(f);return d?d.toLocaleDateString('es-ES',{month:'long',year:'numeric'}):'Sin fecha'};
@@ -197,7 +199,7 @@ function entra(txt){$('m').textContent='';['fil','dup','estado','aviso'].forEach
  const u=el('input');u.type='text';u.name='username';u.autocomplete='username';u.value='mis-fotos';u.hidden=true;const i=el('input');i.type='password';i.name='clave';i.autocomplete='current-password';i.placeholder='Clave';i.setAttribute('aria-label','Clave');const b=el('button','Entrar','gr n');f.append(u,i,b);
  f.onsubmit=async e=>{e.preventDefault();const v=i.value.trim();if(!v)return;b.disabled=true;b.textContent='Comprobando';const r=await sw({clave:v});if(r===200){$('fil').hidden=false;$('ta').hidden=false;$('m').textContent='';$('m').append(el('p','Cargando','nada'));navigator.storage&&navigator.storage.persist&&navigator.storage.persist();carga(true)}else entra(r===401||r===403||r===404?'Esa clave no vale. Cópiala entera desde el Mac y prueba otra vez.':'No hay internet. Prueba otra vez.')};$('m').append(f)}
 const sw=m=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=e=>r(e.data);navigator.serviceWorker.controller.postMessage(m,[c.port2])});
-let ya=false;async function carga(pr){try{const z=await fetch('datos',{cache:'no-store'});if(z.status===401){entra();return}if(!z.ok&&APP){$('m').textContent='';$('m').append(el('p','Todavía no hay fotos subidas, o no hay internet. Prueba en unos minutos.','nada'));return}const j=await z.json();ES=j.estado||null;if(j.version!==2){$('m').textContent='';$('m').append(el('p','Hay una versión nueva. En el Mac, cierra la ventana negra y vuelve a abrir "Abrir galería". Después recarga esta página.','nada'));return}GH={...j.grupos,...P.grupos};F=j.fotos;C={...j.cambios,...P.fotos};ET=[...j.etiquetas,...P.etiquetas.filter(x=>!j.etiquetas.includes(x))];
+let ya=false;async function carga(pr){try{const z=await fetch('datos',{cache:'no-store'});if(z.status===401){entra();return}if(!z.ok&&APP){$('m').textContent='';$('m').append(el('p','Todavía no hay fotos subidas, o no hay internet. Prueba en unos minutos.','nada'));return}const j=await z.json();ES=j.estado||null;if(j.version!==2){$('m').textContent='';$('m').append(el('p','Hay una versión nueva. En el Mac, cierra la ventana negra y vuelve a abrir "Abrir galería". Después recarga esta página.','nada'));return}GH={...j.grupos,...P.grupos};F=j.fotos;C={...j.cambios,...reciente(),...P.fotos};ET=[...j.etiquetas,...P.etiquetas.filter(x=>!j.etiquetas.includes(x))];
  if(pr&&!ya){ya=true;const a=$('anio');a.append(new Option('Todos los años',''));[...new Set(F.map(f=>(f.f||'').slice(0,4)).filter(Boolean))].sort().reverse().forEach(y=>a.append(new Option(y,y)))}
  $('aviso').hidden=true;estado();pinta();barra();manda()}catch(e){if(pr)$('m').firstChild.textContent='No encuentro el Mac. Comprueba que está encendido, con la galería abierta y en el mismo wifi, y recarga.'}}
 if(location.hash==='#repetidas')dn='parecidas';

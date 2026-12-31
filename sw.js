@@ -15,12 +15,12 @@ const ruta=p=>'contents/'+p.split('/').map(encodeURIComponent).join('/')+'?ref=m
 let IX=null;
 async function indice(){return IX||(IX=await lee('indice'))}
 async function datos(){
- let ix=await indice(),red=true,L=await lee('cambios')||{};
+ const t0=Date.now();let ix=await indice(),red=true,L=await lee('cambios')||{};
  try{
   const r=await gh(ruta('indice.json'));if(r.status===404)throw new Error('vacio');if(!r.ok)throw new Error(r.status);ix=IX=await r.json();await guarda('indice',ix);
   const c=await gh(ruta('cambios'),{headers:{Accept:'application/vnd.github+json'}}),l=c.ok?(await c.json()).filter(x=>x.name.endsWith('.json')).map(x=>x.name):[];if(!c.ok&&c.status!==404)throw new Error(c.status);
   const N={};for(const n of l){if(L[n])N[n]=L[n];else{const q=await gh(ruta('cambios/'+n));if(q.ok)N[n]=await q.json()}}
-  for(const n in L)if(!N[n]&&Date.parse(L[n].cuando)>ix.ts*1000)N[n]=L[n];L=N;await guarda('cambios',L);
+  for(const n in L)if(!N[n]&&Date.parse(L[n].cuando)>ix.ts*1000)N[n]=L[n];const L2=await lee('cambios')||{};for(const n in L2)if(!N[n]&&Date.parse(L2[n].cuando)>=t0)N[n]=L2[n];L=N;await guarda('cambios',L);
  }catch(e){if(e instanceof Llave)return js({clave:1},401);red=false;if(!ix)return js({error:e.message},503)}
  const C={},ET=ix.etiquetas.slice();let n=0;Object.keys(L).sort().forEach(k=>{const j=L[k];Object.assign(C,j.fotos||{});n+=Object.keys(j.fotos||{}).length;(j.etiquetas||[]).forEach(x=>ET.includes(x)||ET.push(x))});
  return js({version:2,fotos:ix.fotos,cambios:C,etiquetas:ET,grupos:{},estado:{app:1,red,ts:ix.ts,pend:Object.keys(C).length,quitar:ix.quitar||0,sin:(ix.sin||[]).length}});
