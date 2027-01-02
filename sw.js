@@ -1,6 +1,6 @@
 // Mis fotos: responde a la página con lo guardado en el espacio privado de GitHub. Aquí no hay fotos ni claves escritas.
 const PR=self.location.hostname==='localhost',DU=PR?'prueba':self.location.hostname.split('.')[0],API=(PR?self.location.origin+'/api':'https://api.github.com')+'/repos/'+DU+'/mis-fotos-datos/';
-const FIJO='app-3',DAT='datos',MIN='mini',FOT='foto',MAXF=600,BASE=new URL('./',self.location).pathname;
+const FIJO='app-4',DAT='datos',MIN='mini',FOT='foto',MAXF=600,BASE=new URL('./',self.location).pathname;
 self.addEventListener('install',e=>e.waitUntil(caches.open(FIJO).then(c=>c.addAll(['./','manifest.webmanifest','icono-180.png','icono-512.png'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(x=>x.startsWith('app-')&&x!==FIJO).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const js=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
@@ -23,7 +23,7 @@ async function datos(){
   for(const n in L)if(!N[n]&&Date.parse(L[n].cuando)>ix.ts*1000)N[n]=L[n];const L2=await lee('cambios')||{};for(const n in L2)if(!N[n]&&Date.parse(L2[n].cuando)>=t0)N[n]=L2[n];L=N;await guarda('cambios',L);
  }catch(e){if(e instanceof Llave)return js({clave:1},401);red=false;if(!ix)return js({error:e.message},503)}
  const C={},ET=ix.etiquetas.slice();let n=0;Object.keys(L).sort().forEach(k=>{const j=L[k];Object.assign(C,j.fotos||{});n+=Object.keys(j.fotos||{}).length;(j.etiquetas||[]).forEach(x=>ET.includes(x)||ET.push(x))});
- return js({version:2,fotos:ix.fotos,cambios:C,etiquetas:ET,grupos:{},estado:{app:1,red,ts:ix.ts,pend:Object.keys(C).length,quitar:ix.quitar||0,sin:(ix.sin||[]).length}});
+ return js({version:2,fotos:ix.fotos,cambios:C,etiquetas:ET,grupos:{},estado:{app:1,red,ts:ix.ts,pend:Object.keys(C).length,quitar:ix.quitar||0,emb:ix.emb||'',sin:(ix.sin||[]).length}});
 }
 async function cambios(req){
  try{
@@ -33,6 +33,9 @@ async function cambios(req){
  }catch(e){if(e instanceof Llave)return js({clave:1},401)}
  return js({},503);
 }
+// todas las miniaturas pequeñas juntas, para «Organizar»: una sola descarga que se queda guardada
+async function embudo(n){const c=await caches.open(MIN),u='/embudo/'+n;let r=await c.match(u);if(r)return r;
+ try{r=await gh(ruta('embudo.'+n.split('.')[1]));if(!r.ok)return new Response('',{status:404});const o=new Response(await r.blob());for(const q of await c.keys())if(new URL(q.url).pathname.startsWith('/embudo/')&&!q.url.includes(n.split('.')[0]))await c.delete(q);await c.put(u,o.clone());return o}catch(e){return new Response('',{status:503})}}
 const PK=new Map(),BJ=new Map();
 async function paquete(n){
  if(PK.has(n)){const b=PK.get(n);PK.delete(n);PK.set(n,b);return b}if(BJ.has(n))return BJ.get(n);
@@ -46,7 +49,7 @@ async function foto(k){
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);if(u.origin!==self.location.origin||!u.pathname.startsWith(BASE)||u.pathname.startsWith('/api/'))return;const p=u.pathname.slice(BASE.length);
  if(p==='datos')return e.respondWith(datos());if(p==='cambios'&&e.request.method==='POST')return e.respondWith(cambios(e.request));
- if(p.startsWith('m/'))return e.respondWith(mini(p.slice(2)));if(p.startsWith('f/'))return e.respondWith(foto(p.slice(2)));
+ if(p.startsWith('embudo/'))return e.respondWith(embudo(p.slice(7)));if(p.startsWith('m/'))return e.respondWith(mini(p.slice(2)));if(p.startsWith('f/'))return e.respondWith(foto(p.slice(2)));
  if(p===''||p==='index.html')return e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok){const c=r.clone();caches.open(FIJO).then(x=>x.put('./',c))}return r}).catch(()=>caches.match('./')));
  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
 });

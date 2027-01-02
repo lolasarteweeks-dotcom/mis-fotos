@@ -60,12 +60,17 @@ body.sel .r{touch-action:pan-y}
 #toast button{background:none;color:var(--f);border-color:#777}
 #toast.alto{bottom:auto;top:calc(70px + env(safe-area-inset-top))}
 #estado{padding:10px 16px 0;color:var(--g);display:grid;gap:8px;max-width:640px}#estado b{color:var(--n);font-weight:400}#entra{padding:32px 16px;display:grid;gap:14px;max-width:480px;margin:auto}#entra input{font:16px Menlo,monospace;border:1px solid var(--n);border-radius:0;height:50px;padding:0 12px;width:100%}.nada{padding:60px 24px;text-align:center;color:var(--g)}
+#bo{display:block;width:calc(100% - 32px);margin:12px 16px 0;background:var(--n);color:var(--f);border-color:var(--n);font:700 20px/1.1 var(--h);text-transform:uppercase;min-height:52px}
+#org{position:fixed;inset:0;z-index:8;background:#08090b;color:#fff}#org canvas{position:absolute;inset:0;width:100%;height:100%}#org button{background:#08090b;color:#fff;border-color:#6a6d73}#org button:focus-visible{outline-color:#fff}
+#oc{position:absolute;right:16px;bottom:calc(14px + env(safe-area-inset-bottom))}#op{position:absolute;left:0;right:0;top:46%;text-align:center}
+#of{position:absolute;left:50%;transform:translateX(-50%);text-align:center;width:min(300px,86vw)}#of b{display:block;font:700 54px/1 var(--h)}#of p{color:#b9bcc2;margin:4px 0 12px}#of div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 [hidden]{display:none!important}
 </style></head><body>
 <header>
  <div class="a"><h1>Mis fotos</h1><button id="bs" aria-pressed="false">Seleccionar</button></div>
  <div class="a"><div id="cuenta" role="status"></div><div class="ta" id="ta" role="group" aria-label="Tamaño de las fotos"></div></div>
 </header>
+<button id="bo" hidden>Organizar mis fotos</button>
 <button id="dup" hidden></button>
 <div id="fil"><div class="fila" id="donde"><select id="anio" aria-label="Año"></select></div>
 <div class="fila" id="fe" aria-label="Etiquetas"></div><div class="fila" id="fs" aria-label="Dentro de la etiqueta" hidden></div></div>
@@ -74,6 +79,7 @@ body.sel .r{touch-action:pan-y}
 <main id="m"><p class="nada">Cargando</p></main>
 <div id="barra" hidden><div id="ns"></div><div class="ets" id="es"></div><div class="si" id="ss" role="group" aria-label="Dónde se guarda"></div><div class="ac"><button class="gr" id="sf">Terminar</button><button class="gr n" id="sb">Borrar</button></div></div>
 <div id="ver" hidden role="dialog" aria-modal="true" aria-label="Foto"><div id="vt"><p id="vf"></p><button id="va" aria-label="Anterior">Ant.</button><button id="vg" aria-label="Siguiente">Sig.</button><button id="vc">Cerrar</button></div><div id="foto"></div><div id="vp"><div class="ets" id="ve"></div><div class="si" id="vs" role="group" aria-label="Dónde se guarda"></div><button class="gr n" id="vb">Borrar</button></div></div>
+<div id="org" hidden role="dialog" aria-modal="true" aria-label="Organizar mis fotos"><canvas></canvas><p id="op" role="status"></p><div id="of" hidden><b></b><p></p><div><button id="od">Deshacer</button><button id="ov">Ver mis fotos</button></div></div><button id="oc">Cerrar</button></div>
 <div id="toast" role="status" hidden><span></span><button>Deshacer</button></div>
 <script>
 (()=>{
@@ -195,16 +201,80 @@ function estado(){const e=$('estado'),x=ES;e.hidden=!x;if(!x)return;e.textConten
  if(x.sin)l.push(x.sin+(x.sin===1?' foto no se ha':' fotos no se han')+' podido mover. Díselo a Claude.');
  if(x.app&&!l.length)l.push('Al día. Última vez que habló con el Mac: '+(h?h.toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'nunca')+'.');
  if(!l.length){e.hidden=true;return}l.forEach(t=>e.append(el('p',t)))}
-function entra(txt){$('m').textContent='';['fil','dup','estado','aviso'].forEach(i=>$(i).hidden=true);$('bs').hidden=$('ta').hidden=true;$('cuenta').textContent='';const f=el('form');f.id='entra';f.append(el('h2','Entrar'),el('p',txt||'Pega la clave que te ha dado el Mac. Solo se pide la primera vez y se queda en este dispositivo.'));
+function entra(txt){$('m').textContent='';['fil','dup','bo','estado','aviso'].forEach(i=>$(i).hidden=true);$('bs').hidden=$('ta').hidden=true;$('cuenta').textContent='';const f=el('form');f.id='entra';f.append(el('h2','Entrar'),el('p',txt||'Pega la clave que te ha dado el Mac. Solo se pide la primera vez y se queda en este dispositivo.'));
  const u=el('input');u.type='text';u.name='username';u.autocomplete='username';u.value='mis-fotos';u.hidden=true;const i=el('input');i.type='password';i.name='clave';i.autocomplete='current-password';i.placeholder='Clave';i.setAttribute('aria-label','Clave');const b=el('button','Entrar','gr n');f.append(u,i,b);
  f.onsubmit=async e=>{e.preventDefault();const v=i.value.trim();if(!v)return;b.disabled=true;b.textContent='Comprobando';const r=await sw({clave:v});if(r===200){$('fil').hidden=false;$('ta').hidden=false;$('m').textContent='';$('m').append(el('p','Cargando','nada'));navigator.storage&&navigator.storage.persist&&navigator.storage.persist();carga(true)}else entra(r===401||r===403||r===404?'Esa clave no vale. Cópiala entera desde el Mac y prueba otra vez.':'No hay internet. Prueba otra vez.')};$('m').append(f)}
 const sw=m=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=e=>r(e.data);navigator.serviceWorker.controller.postMessage(m,[c.port2])});
 let ya=false;async function carga(pr){try{const z=await fetch('datos',{cache:'no-store'});if(z.status===401){entra();return}if(!z.ok&&APP){$('m').textContent='';$('m').append(el('p','Todavía no hay fotos subidas, o no hay internet. Prueba en unos minutos.','nada'));return}const j=await z.json();ES=j.estado||null;if(j.version!==2){$('m').textContent='';$('m').append(el('p','Hay una versión nueva. En el Mac, cierra la ventana negra y vuelve a abrir "Abrir galería". Después recarga esta página.','nada'));return}GH={...j.grupos,...P.grupos};F=j.fotos;C={...j.cambios,...reciente(),...P.fotos};ET=[...j.etiquetas,...P.etiquetas.filter(x=>!j.etiquetas.includes(x))];
  if(pr&&!ya){ya=true;const a=$('anio');a.append(new Option('Todos los años',''));[...new Set(F.map(f=>(f.f||'').slice(0,4)).filter(Boolean))].sort().reverse().forEach(y=>a.append(new Option(y,y)))}
- $('aviso').hidden=true;estado();pinta();barra();manda()}catch(e){if(pr)$('m').firstChild.textContent='No encuentro el Mac. Comprueba que está encendido, con la galería abierta y en el mismo wifi, y recarga.'}}
+ $('aviso').hidden=true;$('bo').hidden=!APP||!F.length;estado();pinta();barra();manda()}catch(e){if(pr)$('m').firstChild.textContent='No encuentro el Mac. Comprueba que está encendido, con la galería abierta y en el mismo wifi, y recarga.'}}
+// --- Organizar: todas las fotos salen de un embudo y van a su grupo. Al terminar se ponen las etiquetas propuestas, siempre de las de Lola.
+const OR=(()=>{
+const o=$('org'),c=o.querySelector('canvas'),x=c.getContext('2d'),T=60,SALE=9500,VU=1500,SIN='Sin etiqueta';
+const AP=[[3,7,27,36],[70,7,27,17],[70,31,27,17],[3,52,15,14],[21,52,15,14],[64,57,15,12],[82,57,15,12],[3,77,15,14],[21,77,15,14],[64,77,15,13],[82,77,15,13]];
+const VE=[[4,40,45,12],[52,40,44,12],[4,56,45,9],[52,56,44,9],[4,69,28,6.5],[36,69,28,6.5],[68,69,28,6.5],[4,79,28,6.5],[36,79,28,6.5],[68,79,28,6.5],[4,89,68,6]];
+const PRI=['Conciertos','Shooting','Vogue','Moda','Viajes','Infancia','Familia','David','Amigas','Yo'];
+let w,h,d,G,P,ve,t0,raf,fijo,fx,he,A,CO,L,nue,fin,viva=0;
+const top=e=>GR(e)||e,cif=n=>n.toLocaleString('es-ES',{useGrouping:'always'}),al=()=>Math.random();
+const prop=f=>!E(f).length&&f.su&&!C[f.k]?f.su:'';
+function grupo(f){const s=prop(f),e=s?[top(s)]:E(f).map(top);return PRI.find(z=>e.includes(z))||e[0]||SIN}
+// junta las miniaturas en una sola imagen: primero la hoja que prepara el Mac y después, una a una, las que falten
+async function hoja(mio){
+ CO=Math.ceil(Math.sqrt(L.length));A=document.createElement('canvas');A.width=CO*T;A.height=Math.ceil(L.length/CO)*T;const a=A.getContext('2d',{willReadFrequently:false});a.fillStyle='#3a3d42';a.fillRect(0,0,A.width,A.height);
+ const pos={};L.forEach((f,i)=>pos[f.k]=i);const falta=new Set(L.map(f=>f.k)),em=ES&&ES.emb;
+ if(em)try{const[j,b]=await Promise.all([fetch('embudo/'+em+'.json').then(r=>r.json()),fetch('embudo/'+em+'.jpg').then(r=>{if(!r.ok)throw 0;return r.blob()})]);const u=URL.createObjectURL(b),im=new Image();im.src=u;await im.decode();
+  j.k.forEach((k,i)=>{const p=pos[k];if(p===undefined)return;a.drawImage(im,i%j.c*j.t,(i/j.c|0)*j.t,j.t,j.t,p%CO*T,(p/CO|0)*T,T,T);falta.delete(k)});URL.revokeObjectURL(u)}catch(e){}
+ const l=[...falta],n=l.length;let q=0,he=0;if(n>60)$('op').textContent='Juntando tus fotos';
+ const uno=async()=>{while(q<l.length&&mio===viva){const k=l[q++];try{const r=await fetch('m/'+k+'?2');if(r.ok){const u=URL.createObjectURL(await r.blob()),im=new Image();im.src=u;await im.decode();const m=Math.min(im.width,im.height),p=pos[k];a.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,p%CO*T,(p/CO|0)*T,T,T);URL.revokeObjectURL(u)}}catch(e){}he++;if(n>60)$('op').textContent='Juntando tus fotos: '+cif(he)+' de '+cif(n)}};
+ await Promise.all(Array.from({length:12},uno));
+}
+function color(){const s=document.createElement('canvas');s.width=CO;s.height=A.height/T;const z=s.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(A,0,0,s.width,s.height);const p=z.getImageData(0,0,s.width,s.height).data;
+ return L.map((f,i)=>{const[r,g,b]=[p[i*4]/255,p[i*4+1]/255,p[i*4+2]/255],M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,D=M-m;if(D<.06||D/(1-Math.abs(2*l-1)+.001)<.12)return 2+l;const t=M===r?((g-b)/D+6)%6:M===g?(b-r)/D+2:(r-g)/D+4;return(t/6+.08)%1})}
+function monta(gs,co){
+ d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;ve=w<h;const H=ve?VE:AP,n=L.length;
+ G=gs.map((g,i)=>{const[a,u,q,z]=H[g.t===SIN?10:i].map((v,k)=>v/100*(k%2?h:w));let s=Math.min(Math.sqrt(q*z/g.l.length),ve?13:22);while(Math.ceil(g.l.length/Math.floor(q/s))*s>z+.1)s*=.985;
+  const m=Math.min(Math.floor(q/s),Math.max(1,Math.ceil(g.l.length/Math.max(1,Math.floor(z/s)))));return{t:g.t,x:a,y:u,w:q,h:z,s,m,al:Array(m).fill(0),v:0}});
+ const cu=[],de=[];gs.forEach((g,gi)=>{const l=g.l.slice().sort((a,b)=>co[a]-co[b]),m=G[gi].m,ba=Math.floor(l.length/m),ex=l.length%m;let k=0;for(let q=0;q<m;q++)for(let r=0;r<ba+(q<ex);r++){cu[l[k]]=q;de[l[k++]]=G[gi]}});
+ const or=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=al()*(i+1)|0;[or[i],or[j]]=[or[j],or[i]]}
+ P=or.map((i,k)=>{const g=de[i],q=cu[i],r=g.al[q]++;return{i,g,x:g.x+(q+.5)*g.s,y:g.y+(r+.5)*g.s,t:k/n*SALE,a:[al(),al(),al(),al()],s:g.s}});
+ fx={x:w/2,y:ve?h*.335:h*.46,h:ve?h*.27:h*.36,w:ve?w*.3:Math.min(w*.14,h*.25),s:ve?9:Math.max(9,Math.min(15,w/110))};
+ fijo=document.createElement('canvas');fijo.width=c.width;fijo.height=c.height;fijo.x=fijo.getContext('2d');fijo.x.scale(d,d);he=new Uint8Array(n);
+}
+function foto(k,p,X,Y,s,r){const u=p.i%CO*T,v=(p.i/CO|0)*T,z=Math.max(.6,s-(s>5?1:.35));if(r){k.save();k.translate(X,Y);k.rotate(r);k.drawImage(A,u,v,T,T,-z/2,-z/2,z,z);k.restore()}else k.drawImage(A,u,v,T,T,X-z/2,Y-z/2,z,z)}
+function pinta1(t){
+ const N=P.length;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);const sa=Math.min(N,Math.max(0,Math.ceil(t/SALE*N)));
+ for(let k=N-1;k>=sa;k--){const p=P[k],f=Math.sqrt(Math.max(0,k-t/SALE*N+1)/N),a=p.a,m=(f*fx.w+2)*(a[0]*2-1),u=t/1000+a[1]*6.28;foto(x,p,fx.x+m+Math.sin(u*1.7)*2,fx.y-f*fx.h+Math.cos(u*1.3)*2,fx.s*(.8+a[2]*.5),(a[3]-.5)*1.6+Math.sin(u)*.15)}
+ const vu=[];for(let k=0;k<sa;k++){if(he[k])continue;const p=P[k],u=(t-p.t)/(VU*(.75+p.a[2]*.5));if(u>=1){he[k]=1;p.g.v++;foto(fijo.x,p,p.x,p.y,p.s,0)}else vu.push([p,u])}
+ x.setTransform(1,0,0,1,0,0);x.drawImage(fijo,0,0);x.setTransform(d,0,0,d,0,0);
+ for(const[p,u]of vu){const e=u<.5?2*u*u:1-2*(1-u)*(1-u),a=p.a,i=1-e,qx=fx.x+(p.x-fx.x)*.45+(a[0]-.5)*w*.1,qy=Math.max(fx.y,(fx.y+p.y)/2)+(a[1]-.2)*h*.08;foto(x,p,i*i*fx.x+2*i*e*qx+e*e*p.x,i*i*fx.y+2*i*e*qy+e*e*p.y,fx.s+(p.s-fx.s)*e*e,(p.x<fx.x?-1:1)*i*(a[3]+.3)*3)}
+ const q=ve?12:Math.max(12,Math.min(16,w/95));x.textAlign='left';x.font=`${q}px Menlo,Monaco,Consolas,monospace`;x.globalAlpha=Math.min(1,.35+t/900);G.forEach(g=>{x.fillStyle='#fff';x.fillText(g.t,g.x,g.y-q*.55);const m=x.measureText(g.t+' ').width;x.fillStyle='#a3a7ae';x.fillText(cif(g.v),g.x+m,g.y-q*.55)});x.globalAlpha=1;
+ return t<SALE+VU*1.3;
+}
+function acaba(){
+ fin=true;const a=nue.filter(f=>!B(f)&&prop(f)).map(f=>[f,prop(f)]);a.forEach(([f,s])=>pon(f,[s],false));if(a.length)sale();nue=a.map(z=>z[0]);
+ const f=$('of');f.style.top=(ve?h*.1:h*.2)+'px';f.querySelector('b').textContent=cif(L.length);f.querySelector('p').textContent='fotos y vídeos organizados. '+(a.length?a.length+(a.length===1?' no tenía etiqueta y ya la tiene.':' no tenían etiqueta y ya la tienen.'):'No había ninguna nueva que etiquetar con seguridad.')+' Toca un grupo para verlo.';$('od').hidden=!a.length;f.hidden=false;
+}
+function paso(z){if(!t0)t0=z;if(pinta1(z-t0))raf=requestAnimationFrame(paso);else acaba()}
+function corre(gs,co,salto){cancelAnimationFrame(raf);monta(gs,co);t0=0;if(salto||matchMedia('(prefers-reduced-motion:reduce)').matches){pinta1(SALE+VU*3);if(!fin)acaba();else $('of').style.top=(ve?h*.1:h*.2)+'px'}else raf=requestAnimationFrame(paso)}
+let gs,co;
+async function abreO(){
+ const mio=++viva;fin=false;gs=co=null;L=F.filter(f=>!B(f));if(!L.length)return;o.hidden=false;$('of').hidden=true;document.body.style.overflow='hidden';c.width=c.width;$('op').hidden=false;$('op').textContent='Juntando tus fotos';$('oc').focus();
+ await hoja(mio);if(mio!==viva)return;$('op').hidden=true;co=color();nue=L.filter(prop);
+ const m={};L.forEach((f,i)=>(m[grupo(f)]=m[grupo(f)]||[]).push(i));let l=Object.keys(m).filter(g=>g!==SIN).sort((a,b)=>m[b].length-m[a].length);
+ if(l.length>10){m.Otras=l.slice(9).flatMap(g=>m[g]);l=[...l.slice(0,9),'Otras']}
+ gs=[...l,...(m[SIN]?[SIN]:[])].map(t=>({t,l:m[t]}));corre(gs,co);
+}
+function cierraO(){viva++;cancelAnimationFrame(raf);o.hidden=true;document.body.style.overflow='';A=fijo=P=null;pinta(1)}
+$('bo').onclick=abreO;$('oc').onclick=cierraO;$('ov').onclick=cierraO;
+$('od').onclick=()=>{nue.forEach(f=>pon(f,[],B(f)));sale();$('od').hidden=true;$('of').querySelector('p').textContent='Deshecho: '+nue.length+(nue.length===1?' foto vuelve':' fotos vuelven')+' a quedarse sin etiqueta.'};
+c.onclick=e=>{if(!fin)return;const g=G.find(g=>e.clientX>=g.x-4&&e.clientX<=g.x+g.w&&e.clientY>=g.y-22&&e.clientY<=g.y+g.h);if(!g||g.t==='Otras')return;dn='todas';an='';$('anio').value='';et=g.t===SIN?'-':ET.some(z=>GR(z)===g.t)?g.t+' · ':g.t;cierraO()};
+document.addEventListener('keydown',e=>{if(!o.hidden&&e.key==='Escape')cierraO()});
+let rt,aw=innerWidth;addEventListener('resize',()=>{if(o.hidden||!gs||innerWidth===aw){aw=innerWidth;return}clearTimeout(rt);rt=setTimeout(()=>{aw=innerWidth;gs&&!o.hidden&&corre(gs,co,fin)},250)});
+return{t:z=>{cancelAnimationFrame(raf);pinta1(z)}}})();
+
 if(location.hash==='#repetidas')dn='parecidas';
 tam();if(!APP)carga(true);else{(async()=>{try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,4000)});if(!navigator.serviceWorker.controller){location.reload();return}carga(true)}catch(e){$('m').firstChild.textContent='Abre esta página en Safari, fuera del modo privado.'}})();
- addEventListener('pagehide',()=>{clearTimeout(tn);manda()});setInterval(()=>{if(!document.hidden&&$('ver').hidden&&!ms&&!hay()&&ya&&scrollY<200)carga(false)},120000)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('ver').hidden&&!ms&&dn!=='parecidas'&&!hay()&&(!APP||ya)){const y=scrollY;carga(false).then(()=>scrollTo(0,y))}else manda()});
+ addEventListener('pagehide',()=>{clearTimeout(tn);manda()});setInterval(()=>{if(!document.hidden&&$('ver').hidden&&!ms&&!hay()&&ya&&scrollY<200&&$('org').hidden)carga(false)},120000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('ver').hidden&&!ms&&dn!=='parecidas'&&$('org').hidden&&!hay()&&(!APP||ya)){const y=scrollY;carga(false).then(()=>scrollTo(0,y))}else manda()});
 })();
 </script></body></html>
